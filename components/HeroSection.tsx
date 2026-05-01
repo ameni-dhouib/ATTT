@@ -13,34 +13,24 @@ export default function HeroSection() {
             N'attendez pas la dernière minute pour renouveler votre visite technique.
             Prenez rendez-vous en ligne dès aujourd'hui en quelques minutes seulement.
           </p>
-          <Link href="/rdv/centre" className="cta-btn">
-            Passer un RDV
-          </Link>
+          <div className="cta-wrapper">
+            <Link href="/rdv/centre">
+              <button className="cta-btn">
+                Passer un RDV
+              </button>
+            </Link>
+          </div>
         </div>
 
         {/* Right: Building image */}
         <div className="hero-image-wrapper">
           <div className="hero-image-frame">
-            {/* Replace src with your actual image */}
-            <img
-              src="/building.jpg"
+            <Image
+              src="/images/image.png"
               alt="Centre de visite technique ATTT"
+              fill
               className="hero-img"
-              onError={(e) => {
-                // Fallback placeholder if image not found
-                (e.target as HTMLImageElement).style.display = "none";
-                (e.target as HTMLImageElement).nextElementSibling?.classList.remove("hidden");
-              }}
             />
-            {/* Placeholder shown if image missing */}
-            <div className="img-placeholder hidden">
-              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1">
-                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                <circle cx="8.5" cy="8.5" r="1.5"/>
-                <path d="M21 15l-5-5L5 21"/>
-              </svg>
-              <p>Ajoutez building.jpg dans /public</p>
-            </div>
           </div>
         </div>
       </div>
@@ -97,6 +87,8 @@ export default function HeroSection() {
           width: fit-content;
           transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
           box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+          border: none;
+          cursor: pointer;
         }
         .cta-btn:hover {
           background: #6d28d9;
@@ -105,6 +97,11 @@ export default function HeroSection() {
         }
         .cta-btn:active {
           transform: translateY(0);
+        }
+        .cta-wrapper {
+          display: flex;
+          justify-content: center;
+          width: 100%;
         }
         .hero-image-wrapper {
           display: flex;
@@ -121,11 +118,15 @@ export default function HeroSection() {
           box-shadow: 0 8px 32px rgba(0,0,0,0.1);
         }
         .hero-img {
+          position: absolute;
+          inset: 0;
           width: 100%;
           height: 100%;
           object-fit: cover;
           display: block;
         }
+        .hero-logo-wrap { margin-bottom: 0.75rem; }
+        .hero-logo { border-radius: 8px; display: block; }
         .img-placeholder {
           width: 100%;
           height: 100%;

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -10,11 +11,7 @@ export default function Navbar() {
         {/* Logo + Brand */}
         <div className="navbar-brand">
           <div className="logo-box">
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-              <circle cx="20" cy="20" r="18" stroke="white" strokeWidth="2" />
-              <circle cx="20" cy="20" r="10" stroke="white" strokeWidth="1.5" />
-              <circle cx="20" cy="20" r="4" fill="white" />
-            </svg>
+            <Image src="/images/logo.png" alt="ATTT logo" width={48} height={48} className="hero-logo" />
           </div>
           <span className="brand-name">Agence Technique des Transport Terrestre</span>
         </div>
@@ -89,9 +86,12 @@ export default function Navbar() {
           color: white;
           font-size: 1rem;
           font-weight: 600;
-          max-width: 260px;
+          max-width: none;
           line-height: 1.3;
           font-family: 'Segoe UI', sans-serif;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
         .nav-links {
           display: flex;

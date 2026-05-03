@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const steps = [
   { label: "Accueil", href: "/" },
@@ -10,13 +12,35 @@ const steps = [
 
 interface BreadcrumbProps {
   currentStep: number; // 0-based index
+  stepHrefs?: string[];
+  backHref?: string;
+  allowBackNavigation?: boolean;
+  allowPreviousStepLinks?: boolean;
 }
 
-export default function Breadcrumb({ currentStep }: BreadcrumbProps) {
+export default function Breadcrumb({
+  currentStep,
+  stepHrefs,
+  backHref,
+  allowBackNavigation = true,
+  allowPreviousStepLinks = true,
+}: BreadcrumbProps) {
+  const router = useRouter();
+  const resolvedHrefs = steps.map((step, i) => stepHrefs?.[i] ?? step.href);
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+
+    router.push(backHref ?? resolvedHrefs[Math.max(0, currentStep - 1)]);
+  };
+
   return (
     <nav className="breadcrumb-nav">
       <div className="breadcrumb-inner">
-        <button className="back-btn" onClick={() => window.history.back()}>
+        <button className="back-btn" onClick={handleBack} disabled={!allowBackNavigation}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M15 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
@@ -25,9 +49,15 @@ export default function Breadcrumb({ currentStep }: BreadcrumbProps) {
           {steps.map((step, i) => (
             <li key={step.label} className="crumb-item">
               {i > 0 && <span className="separator">/</span>}
-              <span className={`crumb ${i === currentStep ? "active" : i < currentStep ? "done" : "future"}`}>
-                {step.label}
-              </span>
+              {allowPreviousStepLinks && i < currentStep ? (
+                <Link href={resolvedHrefs[i]} className={`crumb crumb-link done`}>
+                  {step.label}
+                </Link>
+              ) : (
+                <span className={`crumb ${i === currentStep ? "active" : "future"}`}>
+                  {step.label}
+                </span>
+              )}
             </li>
           ))}
         </ol>
@@ -59,6 +89,10 @@ export default function Breadcrumb({ currentStep }: BreadcrumbProps) {
           flex-shrink: 0;
         }
         .back-btn:hover { color: #1a2a6c; }
+        .back-btn:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+        }
         .crumbs {
           display: flex;
           align-items: center;
@@ -80,6 +114,15 @@ export default function Breadcrumb({ currentStep }: BreadcrumbProps) {
         }
         .crumb {
           font-size: 0.88rem;
+        }
+        .crumb-link {
+          text-decoration: none;
+          transition: color 0.15s;
+        }
+        .crumb-link:hover {
+          color: #1a2a6c;
+          text-decoration: underline;
+          text-underline-offset: 2px;
         }
         .crumb.active {
           font-weight: 700;

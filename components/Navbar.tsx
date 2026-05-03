@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -10,9 +11,9 @@ export default function Navbar() {
       <div className="navbar-inner">
         {/* Logo + Brand */}
         <div className="navbar-brand">
-          <div className="logo-box">
+          <Link href="/" className="logo-box" aria-label="Accueil">
             <Image src="/images/logo.png" alt="ATTT logo" width={48} height={48} className="hero-logo" />
-          </div>
+          </Link>
           <span className="brand-name">Agence Technique des Transport Terrestre</span>
         </div>
 

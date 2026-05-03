@@ -30,6 +30,17 @@ export default function FormulaireReservationPage() {
     return d.length >= 3 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
   };
 
+  const isFormReady =
+    form.nom.trim() !== "" &&
+    form.prenom.trim() !== "" &&
+    form.phone.trim().length === 8 &&
+    form.marque.trim() !== "" &&
+    form.immatricule.trim() !== "" &&
+    form.carte.replace(/\s/g, "").length === 16 &&
+    form.porteur.trim() !== "" &&
+    form.expiration.length === 5 &&
+    form.cvv.trim().length >= 3;
+
   const validate = () => {
     const e: Record<string, string> = {};
     if (!form.nom.trim()) e.nom = "Champ requis";
@@ -47,7 +58,17 @@ export default function FormulaireReservationPage() {
 
   const handleValider = () => {
     if (validate()) {
-      router.push(`/rdv/recu?centre=${centre}&slot=${slot}`);
+      const query = new URLSearchParams({
+        centre,
+        slot,
+        nom: form.nom,
+        prenom: form.prenom,
+        phone: form.phone,
+        marque: form.marque,
+        immatricule: form.immatricule,
+      });
+
+      router.push(`/rdv/recu?${query.toString()}`);
     }
   };
 
@@ -64,18 +85,20 @@ export default function FormulaireReservationPage() {
             <section className="form-section">
               <h2 className="section-title">Informations personnelles</h2>
 
-              <div className="field">
-                <label className="label">Nom</label>
-                <input className={`input ${errors.nom ? "err" : ""}`} placeholder="Entrez votre nom"
-                  value={form.nom} onChange={e => set("nom", e.target.value)}/>
-                {errors.nom && <span className="error-msg">{errors.nom}</span>}
-              </div>
+              <div className="two-col">
+                <div className="field">
+                  <label className="label">Nom</label>
+                  <input className={`input ${errors.nom ? "err" : ""}`} placeholder="Entrez votre nom"
+                    value={form.nom} onChange={e => set("nom", e.target.value)}/>
+                  {errors.nom && <span className="error-msg">{errors.nom}</span>}
+                </div>
 
-              <div className="field">
-                <label className="label">Prénom</label>
-                <input className={`input ${errors.prenom ? "err" : ""}`} placeholder="Entrez votre prénom"
-                  value={form.prenom} onChange={e => set("prenom", e.target.value)}/>
-                {errors.prenom && <span className="error-msg">{errors.prenom}</span>}
+                <div className="field">
+                  <label className="label">Prénom</label>
+                  <input className={`input ${errors.prenom ? "err" : ""}`} placeholder="Entrez votre prénom"
+                    value={form.prenom} onChange={e => set("prenom", e.target.value)}/>
+                  {errors.prenom && <span className="error-msg">{errors.prenom}</span>}
+                </div>
               </div>
 
               <div className="field">
@@ -173,32 +196,18 @@ export default function FormulaireReservationPage() {
               </div>
             </section>
 
-            {/* Summary box */}
-            {slot && (
-              <div className="summary-box">
-                <div className="summary-title">Récapitulatif</div>
-                <div className="summary-row">
-                  <span>Centre</span>
-                  <span>{centre || "—"}</span>
-                </div>
-                <div className="summary-row">
-                  <span>Créneau</span>
-                  <span>{slot.slice(0, 10).replace(/-/g, "/").slice(5)} {slot.split("-").pop()?.replace(/^\d+-/, "")}</span>
-                </div>
-              </div>
-            )}
           </div>
         </div>
 
         {/* Actions */}
         <div className="actions">
           <button className="btn-annuler" onClick={() => router.push(`/rdv/date?centre=${centre}`)}>Annuler</button>
-          <button className="btn-valider" onClick={handleValider}>Valider</button>
+          <button className="btn-valider" disabled={!isFormReady} onClick={handleValider}>Valider</button>
         </div>
       </div>
 
       <style jsx>{`
-        .page-body { max-width: 1280px; margin: 0 auto; padding: 2rem 2rem 3rem; }
+        .page-body { max-width: 1280px; margin: 0 auto; padding: 2rem 2rem 7rem; }
 
         .split-grid {
           display: grid;
@@ -315,19 +324,39 @@ export default function FormulaireReservationPage() {
         .error-msg { font-size: 0.78rem; color: #ef4444; }
 
         /* Actions */
-        .actions { display: flex; justify-content: center; gap: 1rem; margin-top: 2.5rem; }
+        .actions {
+          position: fixed;
+          left: 50%;
+          bottom: 2rem;
+          transform: translateX(-50%);
+          z-index: 20;
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+          margin-top: 0;
+          padding-top: 0;
+        }
         .btn-annuler {
-          padding: 0.8rem 2.25rem; border-radius: 50px; border: 2px solid #7c3aed;
-          background: transparent; color: #7c3aed; font-size: 1rem; font-weight: 600;
-          cursor: pointer; transition: all 0.15s;
+          padding: 0.72rem 1.8rem; border-radius: 9999px; border: 3px solid #3f4fdf;
+          background: #fff; color: #3f4fdf; font-size: 0.92rem; font-weight: 500;
+          cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, background 0.15s, color 0.15s;
+          box-shadow: none;
         }
-        .btn-annuler:hover { background: #f5f0ff; }
+        .btn-annuler:hover { background: #f6f7ff; transform: translateY(-1px); }
         .btn-valider {
-          padding: 0.8rem 2.25rem; border-radius: 50px; border: none;
-          background: #1a2a6c; color: #fff; font-size: 1rem; font-weight: 600;
-          cursor: pointer; transition: background 0.15s; box-shadow: 0 4px 14px rgba(26,42,108,0.3);
+          padding: 0.72rem 1.9rem; border-radius: 9999px; border: 3px solid #3f4fdf;
+          background: #4b4ce6; color: #fff; font-size: 0.92rem; font-weight: 500;
+          cursor: pointer; transition: transform 0.15s, box-shadow 0.15s, filter 0.15s, opacity 0.15s;
+          box-shadow: 0 8px 20px rgba(68, 74, 220, 0.35);
         }
-        .btn-valider:hover { background: #132058; }
+        .btn-valider:hover { filter: brightness(0.97); transform: translateY(-1px); }
+        .btn-valider:disabled {
+          opacity: 0.45;
+          cursor: not-allowed;
+          box-shadow: none;
+          transform: none;
+          filter: none;
+        }
 
         @media (max-width: 900px) {
           .split-grid { grid-template-columns: 1fr; }

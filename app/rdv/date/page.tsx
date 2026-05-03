@@ -48,6 +48,23 @@ function generateSlots(): TimeSlot[] {
 const ALL_SLOTS = generateSlots();
 const AVAILABLE_DATES = new Set(ALL_SLOTS.map(s => s.date));
 
+function getDefaultTimesForDate(date: string): string[] {
+  return ["09:00", "11:00", "14:00", "16:00"];
+}
+
+// Jours fériés (format YYYY-MM-DD)
+const HOLIDAYS = new Set([
+  "2026-01-01", // Jour de l'an
+  "2026-04-09", // Aïd al-Fitr (estimation)
+  "2026-05-01", // Fête du Travail
+  "2026-06-17", // Aïd al-Adha (estimation)
+  "2026-07-30", // Fête du Trône (Maroc)
+  "2026-08-21", // Révolution
+  "2026-09-06", // Indépendance
+  "2026-11-06", // Marche verte
+  "2026-12-25", // Noël
+]);
+
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate();
 }
@@ -63,8 +80,8 @@ const DAY_LABELS = ["Su","Mo","Tu","We","Th","Fr","Sa"];
 const MONTH_NAMES = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 const TIME_FILTERS = ["Tous", "Matin (< 12h)", "Après-midi (≥ 12h)"];
 
-function MiniCalendar({ year, month, selectedDate, onSelect }: {
-  year: number; month: number; selectedDate: string | null; onSelect: (d: string) => void;
+function MiniCalendar({ year, month, selectedRange, onSelect }: {
+  year: number; month: number; selectedRange: { start: string | null; end: string | null }; onSelect: (d: string) => void;
 }) {
   const daysInMonth = getDaysInMonth(year, month);
   const firstDay = getFirstDayOfWeek(year, month);
@@ -81,6 +98,11 @@ function MiniCalendar({ year, month, selectedDate, onSelect }: {
   const rows = [];
   for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
 
+  const isInRange = (dateKey: string) => {
+    if (!selectedRange.start || !selectedRange.end) return false;
+    return dateKey >= selectedRange.start && dateKey <= selectedRange.end;
+  };
+
   return (
     <div className="mini-cal">
       <div className="cal-header">{MONTH_NAMES[month]} {year}</div>
@@ -95,24 +117,30 @@ function MiniCalendar({ year, month, selectedDate, onSelect }: {
               return <div key={`x-${ri}-${ci}`} className="cal-day other">{isNaN(displayDay) ? "" : displayDay}</div>;
             }
             const key = toKey(year, month, day);
-            const isAvailable = AVAILABLE_DATES.has(key);
-            const isSelected = selectedDate === key;
+            const dateObj = new Date(year, month, day);
+            const dayOfWeek = dateObj.getDay();
+            const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+            const isHoliday = HOLIDAYS.has(key);
+            const isStart = selectedRange.start === key;
+            const isEnd = selectedRange.end === key;
+            const inRange = isInRange(key);
             const isToday = key === todayKey;
             const isPast = key < todayKey;
 
             const classes = ["cal-day"];
             if (isPast) classes.push("past");
-            else if (isAvailable) classes.push("available");
-            else classes.push("unavailable");
-            if (isSelected) classes.push("selected");
-            if (isToday && !isSelected) classes.push("today");
+            else if (isWeekend || isHoliday) classes.push("unavailable");
+            else classes.push("available");
+            if (isStart || isEnd) classes.push("selected");
+            if (inRange && !isStart && !isEnd) classes.push("in-range");
+            if (isToday && !isStart && !isEnd) classes.push("today");
 
             return (
               <button
                 key={key}
                 className={classes.join(" ")}
-                disabled={!isAvailable || isPast}
-                onClick={() => isAvailable && !isPast && onSelect(key)}
+                disabled={isWeekend || isHoliday || isPast}
+                onClick={() => !isPast && !isWeekend && !isHoliday && onSelect(key)}
               >
                 {day}
               </button>
@@ -131,32 +159,99 @@ export default function ChoixDatePage() {
 
   const today = new Date();
   const [baseMonth, setBaseMonth] = useState({ year: today.getFullYear(), month: today.getMonth() });
-  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedRange, setSelectedRange] = useState<{ start: string | null; end: string | null }>({ start: null, end: null });
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [timeFilter, setTimeFilter] = useState("Tous");
 
-  const month2 = baseMonth.month === 11
-    ? { year: baseMonth.year + 1, month: 0 }
-    : { year: baseMonth.year, month: baseMonth.month + 1 };
-
-  const handleDateSelect = (d: string) => { setSelectedDate(d); setSelectedSlot(null); };
+  const handleDateSelect = (d: string) => {
+    setSelectedRange(prev => {
+      if (!prev.start) {
+        // First selection
+        return { start: d, end: d };
+      } else if (d === prev.start && d === prev.end) {
+        // Deselect if clicking same date
+        return { start: null, end: null };
+      } else if (d < prev.start) {
+        // New start is before current start
+        return { start: d, end: prev.end || prev.start };
+      } else if (d > (prev.end ?? prev.start)) {
+        // Extend end
+        return { start: prev.start, end: d };
+      } else {
+        // Within range - reset to new single selection
+        return { start: d, end: d };
+      }
+    });
+    setSelectedSlot(null);
+  };
 
   const visibleSlots = useMemo(() => {
-    if (!selectedDate) {
-      const todayStr = new Date().toISOString().split("T")[0];
-      return ALL_SLOTS.filter(s => s.date >= todayStr);
+    if (!selectedRange.start || !selectedRange.end) {
+      return [];
     }
-    return ALL_SLOTS.filter(s => s.date === selectedDate);
-  }, [selectedDate]);
+    
+    // Generate all slots for the range
+    const slots: TimeSlot[] = [];
+    const [startYear, startMonth, startDay] = selectedRange.start.split("-").map(Number);
+    const [endYear, endMonth, endDay] = selectedRange.end.split("-").map(Number);
+    
+    const currentDate = new Date(startYear, startMonth - 1, startDay);
+    const endDate = new Date(endYear, endMonth - 1, endDay);
+    
+    while (currentDate <= endDate) {
+      const y = currentDate.getFullYear();
+      const m = String(currentDate.getMonth() + 1).padStart(2, "0");
+      const d = String(currentDate.getDate()).padStart(2, "0");
+      const dateStr = `${y}-${m}-${d}`;
+      const dayOfWeek = currentDate.getDay();
+
+      if (dayOfWeek === 0 || dayOfWeek === 6) {
+        currentDate.setDate(currentDate.getDate() + 1);
+        continue;
+      }
+      
+      // Check if slots exist for this date
+      const existingSlots = ALL_SLOTS.filter(s => s.date === dateStr);
+      if (existingSlots.length > 0) {
+        slots.push(...existingSlots);
+      } else {
+        // Generate default slots for any other selected weekday
+        const times = getDefaultTimesForDate(dateStr);
+        times.forEach((time, i) => {
+          slots.push({
+            id: `${dateStr}-${i}`,
+            date: dateStr,
+            time,
+            available: true
+          });
+        });
+      }
+      
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    return slots;
+  }, [selectedRange]);
 
   const filteredSlots = useMemo(() => {
-    return visibleSlots.filter(s => {
+    const filtered = visibleSlots.filter(s => {
       const hour = parseInt(s.time.split(":")[0]);
       if (timeFilter === "Matin (< 12h)") return hour < 12;
       if (timeFilter === "Après-midi (≥ 12h)") return hour >= 12;
       return true;
     });
+    // Sort by date and then by time
+    return filtered.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return a.time.localeCompare(b.time);
+    });
   }, [visibleSlots, timeFilter]);
+
+  const shouldScrollSlots = filteredSlots.length > 10;
+
+  const month2 = baseMonth.month === 11
+    ? { year: baseMonth.year + 1, month: 0 }
+    : { year: baseMonth.year, month: baseMonth.month + 1 };
 
   const handlePrevMonth = () => setBaseMonth(prev =>
     prev.month === 0 ? { year: prev.year - 1, month: 11 } : { year: prev.year, month: prev.month - 1 }
@@ -180,8 +275,8 @@ export default function ChoixDatePage() {
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" strokeLinecap="round"/></svg>
               </button>
               <div className="dual-cal">
-                <MiniCalendar year={baseMonth.year} month={baseMonth.month} selectedDate={selectedDate} onSelect={handleDateSelect}/>
-                <MiniCalendar year={month2.year} month={month2.month} selectedDate={selectedDate} onSelect={handleDateSelect}/>
+                <MiniCalendar year={baseMonth.year} month={baseMonth.month} selectedRange={selectedRange} onSelect={handleDateSelect}/>
+                <MiniCalendar year={month2.year} month={month2.month} selectedRange={selectedRange} onSelect={handleDateSelect}/>
               </div>
               <button className="nav-btn next" onClick={handleNextMonth} aria-label="Mois suivant">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" strokeLinecap="round"/></svg>
@@ -203,7 +298,7 @@ export default function ChoixDatePage() {
                 </button>
               ))}
             </div>
-            <div className="slots-card">
+            <div className={`slots-card ${shouldScrollSlots ? "scrollable" : ""}`}>
               {filteredSlots.length === 0 ? (
                 <p className="no-slots">Aucun créneau disponible pour ce filtre.</p>
               ) : (
@@ -212,7 +307,7 @@ export default function ChoixDatePage() {
                     <label key={slot.id} className={`slot-label ${selectedSlot === slot.id ? "selected" : ""}`}>
                       <input type="radio" name="slot" value={slot.id} checked={selectedSlot === slot.id}
                         onChange={() => setSelectedSlot(slot.id)} className="slot-radio"/>
-                      <span className="slot-text">{slot.date.slice(5).replace("-", "/")} {slot.time}</span>
+                      <span className="slot-text">{slot.date.slice(-5).split("-").reverse().join("/")} {slot.time}</span>
                     </label>
                   ))}
                 </div>
@@ -228,7 +323,7 @@ export default function ChoixDatePage() {
       </div>
 
       <style jsx>{`
-        .page-body { max-width: 1280px; margin: 0 auto; padding: 2rem 2rem 3rem; }
+        .page-body { max-width: 1280px; margin: 0 auto; padding: 2rem 2rem 7rem; }
         .top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
         .section-title { font-size: 1.6rem; font-weight: 800; color: #1a2a6c; margin-bottom: 1.5rem; }
         .calendar-wrapper {
@@ -245,9 +340,9 @@ export default function ChoixDatePage() {
         .nav-btn.next { right: 0.75rem; }
         .legend { display: flex; gap: 1.25rem; margin-top: 1rem; padding-left: 0.25rem; }
         .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: #64748b; }
-        .legend-dot { width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0; }
-        .legend-dot.white { background: #fff; border: 1.5px solid #94a3b8; }
-        .legend-dot.lavender { background: #e9d5ff; border: 1px solid #c4b5fd; }
+        .legend-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+        .legend-dot.white { background: transparent; border: 1.5px solid #1e293b; }
+        .legend-dot.lavender { background: #9ca3af; border: none; }
         .legend-dot.purple { background: #5b21b6; }
         .time-filter { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
         .filter-btn {
@@ -260,6 +355,10 @@ export default function ChoixDatePage() {
           background: #f8f8fc; border: 1px solid #e2e5f0;
           border-radius: 16px; padding: 1.25rem; min-height: 200px;
         }
+        .slots-card.scrollable {
+          max-height: 340px;
+          overflow-y: auto;
+        }
         .no-slots { color: #94a3b8; text-align: center; padding: 2rem 0; font-size: 0.9rem; }
         .slots-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
         .slot-label {
@@ -270,18 +369,31 @@ export default function ChoixDatePage() {
         .slot-label.selected { background: #ede9fe; }
         .slot-radio { accent-color: #5b21b6; width: 18px; height: 18px; cursor: pointer; }
         .slot-text { font-size: 0.93rem; color: #334155; font-weight: 500; }
-        .actions { display: flex; justify-content: center; gap: 1rem; margin-top: 2.5rem; }
+        .actions {
+          position: fixed;
+          left: 50%;
+          bottom: 2rem;
+          transform: translateX(-50%);
+          z-index: 20;
+          display: flex;
+          justify-content: center;
+          gap: 1rem;
+          margin-top: 0;
+        }
         .btn-annuler {
-          padding: 0.8rem 2.25rem; border-radius: 50px; border: 2px solid #7c3aed;
-          background: transparent; color: #7c3aed; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.15s;
+          padding: 0.72rem 1.8rem; border-radius: 9999px; border: 3px solid #3f4fdf;
+          background: #fff; color: #3f4fdf; font-size: 0.92rem; font-weight: 500; cursor: pointer;
+          transition: transform 0.15s, box-shadow 0.15s, background 0.15s, color 0.15s;
+          box-shadow: none;
         }
-        .btn-annuler:hover { background: #f5f0ff; }
+        .btn-annuler:hover { background: #f6f7ff; transform: translateY(-1px); }
         .btn-valider {
-          padding: 0.8rem 2.25rem; border-radius: 50px; border: none; background: #1a2a6c;
-          color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer;
-          transition: background 0.15s, opacity 0.15s; box-shadow: 0 4px 14px rgba(26,42,108,0.3);
+          padding: 0.72rem 1.9rem; border-radius: 9999px; border: 3px solid #3f4fdf;
+          background: #4b4ce6; color: #fff; font-size: 0.92rem; font-weight: 500; cursor: pointer;
+          transition: transform 0.15s, box-shadow 0.15s, filter 0.15s, opacity 0.15s;
+          box-shadow: 0 8px 20px rgba(68, 74, 220, 0.35);
         }
-        .btn-valider:hover:not(:disabled) { background: #132058; }
+        .btn-valider:hover:not(:disabled) { filter: brightness(0.97); transform: translateY(-1px); }
         .btn-valider:disabled { opacity: 0.45; cursor: not-allowed; }
         @media (max-width: 900px) {
           .top-grid { grid-template-columns: 1fr; }
@@ -305,21 +417,20 @@ export default function ChoixDatePage() {
         .cal-day.other { color: #f0f0f0; }
         .cal-day.past { color: #e2e8f0; background: transparent; }
         .cal-day.unavailable {
-          background: #e9d5ff;
-          color: #a78bfa;
+          color: #9ca3af;
           cursor: not-allowed;
         }
         .cal-day.available {
-          background: #ffffff;
           color: #1e293b;
           cursor: pointer;
           font-weight: 600;
-          border: 1.5px solid #cbd5e1;
         }
         .cal-day.available:hover {
-          background: #ede9fe;
-          border-color: #7c3aed;
           color: #5b21b6;
+        }
+        .cal-day.in-range {
+          background: #ede9fe;
+          color: #1e293b;
         }
         .cal-day.selected {
           background: #5b21b6 !important;

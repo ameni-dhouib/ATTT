@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Breadcrumb from "@/components/Breadcrumb";
@@ -6,15 +7,32 @@ import Breadcrumb from "@/components/Breadcrumb";
 export default function RecuReservationPage() {
   const router = useRouter();
   const params = useSearchParams();
+  const [showConfirmationBadge, setShowConfirmationBadge] = useState(true);
 
-  // In production, fetch these from your backend using the booking ID
-  // For now we read from URL params + fallback mock data
-  const nom = params.get("nom") || "Mohamed";
-  const prenom = params.get("prenom") || "Ben Mohamed";
-  const phone = params.get("phone") || "56 243 919";
-  const centre = params.get("centre") || "Sousse";
-  const immatricule = params.get("immatricule") || "98 تونس 2960";
+  useEffect(() => {
+    const timeoutId = setTimeout(() => setShowConfirmationBadge(false), 5000);
+
+    return () => clearTimeout(timeoutId);
+  }, []);
+
+  // The receipt reflects the values submitted in the reservation form.
+  const nom = params.get("nom") || "";
+  const prenom = params.get("prenom") || "";
+  const phone = params.get("phone") || "";
+  const centre = params.get("centre") || "";
+  const marque = params.get("marque") || "";
+  const immatricule = params.get("immatricule") || "";
   const slot = params.get("slot") || "";
+  const encodedCentre = encodeURIComponent(centre);
+  const encodedSlot = encodeURIComponent(slot);
+
+  const breadcrumbStepHrefs = [
+    "/",
+    "/rdv/centre",
+    `/rdv/date?centre=${encodedCentre}`,
+    `/rdv/formulaire?centre=${encodedCentre}&slot=${encodedSlot}`,
+    "/rdv/recu",
+  ];
 
   // Parse date and time from slot id (format: YYYY-MM-DD-N)
   const slotParts = slot.split("-");
@@ -31,6 +49,7 @@ export default function RecuReservationPage() {
     { label: "Prénom", value: prenom },
     { label: "Numéro de téléphone", value: phone },
     { label: "Centre", value: centre },
+    { label: "Marque / Modèle", value: marque },
     { label: "Matricule de véhicule", value: immatricule },
     { label: "Date", value: date },
     { label: "Horraire", value: horraire },
@@ -64,19 +83,27 @@ export default function RecuReservationPage() {
   return (
     <main>
       <Navbar />
-      <Breadcrumb currentStep={4} />
+      <Breadcrumb
+        currentStep={4}
+        stepHrefs={breadcrumbStepHrefs}
+        backHref={`/rdv/formulaire?centre=${encodedCentre}&slot=${encodedSlot}`}
+        allowBackNavigation={false}
+        allowPreviousStepLinks={false}
+      />
 
       <div className="page-body">
 
         {/* Green confirmation badge */}
-        <div className="badge-wrap">
-          <div className="confirm-badge">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-              <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-            Réservation Confirmée
+        {showConfirmationBadge && (
+          <div className="badge-wrap">
+            <div className="confirm-badge">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              Réservation Confirmée
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Receipt card */}
         <div className="receipt-card">
@@ -224,19 +251,21 @@ export default function RecuReservationPage() {
         /* Return button */
         .return-wrap { width: 100%; display: flex; justify-content: center; }
         .btn-return {
-          padding: 0.85rem 3rem;
-          border-radius: 50px;
+          padding: 0.85rem 2.5rem;
+          border-radius: 18px;
           border: none;
-          background: #1a2a6c;
+          background: #4347ea;
           color: #fff;
-          font-size: 1rem;
+          font-size: 0.98rem;
           font-weight: 700;
           cursor: pointer;
-          transition: background 0.15s, transform 0.15s;
-          box-shadow: 0 4px 14px rgba(26,42,108,0.3);
+          transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+          box-shadow: 0 10px 24px rgba(67,71,234,0.35);
           font-family: inherit;
+          min-width: 320px;
         }
-        .btn-return:hover { background: #132058; transform: translateY(-2px); }
+        .btn-return:hover { filter: brightness(0.98); transform: translateY(-2px); box-shadow: 0 12px 28px rgba(67,71,234,0.42); }
+        .btn-return:active { transform: translateY(0); }
 
         /* Print styles */
         @media print {
@@ -247,6 +276,7 @@ export default function RecuReservationPage() {
         @media (max-width: 600px) {
           .receipt-header { flex-direction: column; align-items: flex-start; }
           .row-label { min-width: 140px; }
+          .btn-return { min-width: 100%; padding: 0.9rem 1.25rem; }
         }
       `}</style>
     </main>

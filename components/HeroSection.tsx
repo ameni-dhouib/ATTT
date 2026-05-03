@@ -15,9 +15,7 @@ export default function HeroSection() {
           </p>
           <div className="cta-wrapper">
             <Link href="/rdv/centre">
-              <button className="cta-btn">
-                Passer un RDV
-              </button>
+              <button className="cta-btn">Passer un RDV</button>
             </Link>
           </div>
         </div>
@@ -37,10 +35,10 @@ export default function HeroSection() {
 
       <style jsx>{`
         .hero {
-          min-height: calc(100vh - 68px);
+          min-height: auto;
           display: flex;
           align-items: center;
-          padding: 3rem 2rem;
+          padding: 1.5rem 2rem 2rem;
           background: #ffffff;
         }
         .hero-inner {
@@ -55,45 +53,51 @@ export default function HeroSection() {
         .hero-content {
           display: flex;
           flex-direction: column;
-          gap: 1.5rem;
+          gap: 1.2rem;
+          align-self: center;
+          text-align: center;
         }
         .hero-title {
-          font-size: clamp(2.2rem, 4vw, 3.25rem);
+          font-size: clamp(1.85rem, 3.2vw, 2.7rem);
           font-weight: 800;
-          color: #5b21b6;
+          background: linear-gradient(90deg, #4158ff 0%, #8a3df5 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
           line-height: 1.15;
           margin: 0;
           font-family: 'Segoe UI', sans-serif;
         }
         .hero-subtitle {
-          font-size: 1.05rem;
-          font-weight: 600;
+          font-size: 0.92rem;
+          font-weight: 500;
           color: #1e293b;
-          line-height: 1.65;
+          line-height: 1.55;
           max-width: 520px;
           margin: 0;
+          align-self: center;
         }
         .cta-btn {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          background: #7c3aed;
+          background: linear-gradient(90deg, #3f62ff 0%, #9a3df4 100%);
           color: white;
-          font-size: 1rem;
+          font-size: 0.92rem;
           font-weight: 600;
-          padding: 0.85rem 2rem;
+          padding: 0.72rem 1.5rem;
           border-radius: 50px;
           text-decoration: none;
           width: fit-content;
-          transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-          box-shadow: 0 4px 14px rgba(124,58,237,0.35);
+          transition: filter 0.2s, transform 0.15s, box-shadow 0.2s;
+          box-shadow: 0 5px 16px rgba(86, 68, 244, 0.35);
           border: none;
           cursor: pointer;
         }
         .cta-btn:hover {
-          background: #6d28d9;
+          filter: brightness(0.96);
           transform: translateY(-2px);
-          box-shadow: 0 6px 20px rgba(124,58,237,0.45);
+          box-shadow: 0 7px 22px rgba(86, 68, 244, 0.45);
         }
         .cta-btn:active {
           transform: translateY(0);
@@ -106,6 +110,7 @@ export default function HeroSection() {
         .hero-image-wrapper {
           display: flex;
           justify-content: center;
+          align-self: center;
         }
         .hero-image-frame {
           border-radius: 16px;

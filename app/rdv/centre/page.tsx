@@ -31,12 +31,7 @@ export default function ChoixCentrePage() {
 
   const handleSelectCentre = (centreId: string) => {
     setSelectedCentre(centreId);
-  };
-
-  const handleContinue = () => {
-    if (selectedCentre) {
-      router.push(`/rdv/date?centre=${selectedCentre}`);
-    }
+    router.push(`/rdv/date?centre=${centreId}`);
   };
 
   return (
@@ -116,14 +111,6 @@ export default function ChoixCentrePage() {
           </section>
         </div>
 
-        {/* Continue button */}
-        {selectedCentre && (
-          <div className="continue-bar">
-            <button className="continue-btn" onClick={handleContinue}>
-              Continuer →
-            </button>
-          </div>
-        )}
       </div>
 
       <style jsx>{`
